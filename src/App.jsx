@@ -4,7 +4,7 @@ import { AreaChart, Area, LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, Ca
 // ============================================================
 // 우리집 가계부 App
 // ============================================================
-const APP_VERSION = "1.10.63";
+const APP_VERSION = "1.10.64";
 
 // ══════════════════════════════════════════════════════════════
 // Supabase 클라이언트 (SDK)
@@ -1172,7 +1172,7 @@ function GroupActionBar({ group, onRename, onDelete }) {
 // 거래 내역 화면
 // ══════════════════════════════════════════════════════════════
 function TransactionsScreen() {
-  const { transactions, setTransactions, addTransactions, allCategories, highlightIds } = useApp();
+  const { transactions, setTransactions, allCategories, highlightIds } = useApp();
   const [expandedId,   setExpandedId]   = useState(null);
   const [editingId,    setEditingId]    = useState(null);
   const [typeFilter,   setTypeFilter]   = useState("전체");
@@ -1184,8 +1184,6 @@ function TransactionsScreen() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [addingChildId, setAddingChildId] = useState(null);
   const [addChildForm,  setAddChildForm]  = useState({ memo:"", amount:"", category:"" });
-  const [showQuickAdd,  setShowQuickAdd]  = useState(false);
-  const [quickAddForm,  setQuickAddForm]  = useState({ type:"expense", date:today(), memo:"", amount:"", category:"" });
 
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -1415,10 +1413,6 @@ function TransactionsScreen() {
             </select>
           </div>
           <div style={{ display:"flex", gap:8 }}>
-            <button onClick={()=>setShowQuickAdd(s=>!s)}
-              style={{ padding:"8px 14px", borderRadius:10, border:`1px solid ${showQuickAdd?C.accent:C.border}`, background:showQuickAdd?C.accentSoft:"transparent", color:showQuickAdd?C.accent:C.textMuted, fontSize:12, fontWeight:600, cursor:"pointer" }}>
-              ＋
-            </button>
             <button onClick={()=>setShowSearch(s=>!s)}
               style={{ padding:"8px 14px", borderRadius:10, border:`1px solid ${showSearch||activeFilterCount>0?C.accent:C.border}`, background:showSearch||activeFilterCount>0?C.accentSoft:"transparent", color:showSearch||activeFilterCount>0?C.accent:C.textMuted, fontSize:12, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:5 }}>
               🔍{activeFilterCount>0&&<span style={{ background:C.accent, color:"#fff", borderRadius:"50%", width:16, height:16, fontSize:10, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700 }}>{activeFilterCount}</span>}
@@ -1479,53 +1473,6 @@ function TransactionsScreen() {
         </div>
       )}
 
-
-      {/* 빠른 추가 */}
-      {showQuickAdd && (
-        <div style={{ margin:"0 16px 14px", background:C.surface, borderRadius:14, padding:"16px", border:`1px solid ${C.accent}44` }}>
-          <p style={{ color:C.accent, fontSize:11, fontWeight:600, margin:"0 0 12px" }}>＋ 빠른 추가</p>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr minmax(132px,1.1fr)", gap:8, marginBottom:8 }}>
-            <div style={{ display:"flex", gap:6 }}>
-              {["expense","income"].map(t=>(
-                <button key={t} onClick={()=>{
-                  setQuickAddForm(f=>({...f, type:t, category: allCategories.find(c=>c.type===t)?.name||""}));
-                }}
-                  style={{ flex:1, minWidth:0, padding:"0 8px", height:38, borderRadius:8, border:`1px solid ${quickAddForm.type===t?(t==="income"?C.income:C.expense):C.border}`, background:quickAddForm.type===t?(t==="income"?C.income+"22":C.expense+"22"):"transparent", color:quickAddForm.type===t?(t==="income"?C.income:C.expense):C.textMuted, fontSize:12, fontWeight:600, cursor:"pointer" }}>
-                  {t==="expense"?"💸 지출":"💰 수입"}
-                </button>
-              ))}
-            </div>
-            <input type="date" value={quickAddForm.date} onChange={e=>setQuickAddForm(f=>({...f,date:e.target.value}))}
-              style={{ width:"100%", minWidth:0, height:38, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"0 8px", color:C.text, fontSize:13, boxSizing:"border-box", overflow:"hidden" }} />
-          </div>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:8 }}>
-            <input value={quickAddForm.memo} onChange={e=>setQuickAddForm(f=>({...f,memo:e.target.value}))} placeholder="사용처"
-              style={{ minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"8px 10px", color:C.text, fontSize:13, boxSizing:"border-box", width:"100%" }} />
-            <input type="number" value={quickAddForm.amount} onChange={e=>setQuickAddForm(f=>({...f,amount:e.target.value}))} placeholder="금액"
-              style={{ minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"8px 10px", color:quickAddForm.type==="income"?C.income:C.expense, fontSize:13, fontWeight:600, fontFamily:"'DM Mono',monospace", boxSizing:"border-box", width:"100%" }} />
-          </div>
-          <select value={quickAddForm.category} onChange={e=>setQuickAddForm(f=>({...f,category:e.target.value}))}
-            style={{ width:"100%", minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"8px 10px", color:C.text, fontSize:13, boxSizing:"border-box", marginBottom:12 }}>
-            <option value="">카테고리 선택</option>
-            {allCategories.filter(c=>c.type===quickAddForm.type).map(c=><option key={c.id} value={c.name}>{c.icon} {c.name}</option>)}
-          </select>
-          <div style={{ display:"flex", gap:8 }}>
-            <button onClick={()=>setShowQuickAdd(false)}
-              style={{ padding:"9px 14px", borderRadius:9, border:`1px solid ${C.border}`, background:"transparent", color:C.textMuted, fontSize:13, cursor:"pointer" }}>닫기</button>
-            <button onClick={()=>{
-              if (!quickAddForm.memo.trim() || !quickAddForm.amount) return;
-              addTransactions([{
-                id:uid(), type:quickAddForm.type, amount:Number(quickAddForm.amount),
-                memo:quickAddForm.memo.trim(), date:quickAddForm.date,
-                category:quickAddForm.category || allCategories.find(c=>c.type===quickAddForm.type)?.name || "기타",
-                is_group:false,
-              }]);
-              setQuickAddForm(f=>({ ...f, memo:"", amount:"" })); // 유형/날짜/카테고리는 유지, 연속 입력 편의
-            }} disabled={!quickAddForm.memo.trim()||!quickAddForm.amount}
-              style={{ flex:1, padding:"9px", borderRadius:9, border:"none", background:(quickAddForm.memo.trim()&&quickAddForm.amount)?C.accent:C.border, color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" }}>추가</button>
-          </div>
-        </div>
-      )}
 
       {/* 요약바 - 검색중엔 검색결과, 아니면 연도 총계 */}
       <div style={{ margin:"0 16px 16px", background:C.surface, borderRadius:12, padding:"12px 16px", border:`1px solid ${C.border}` }}>
@@ -4145,6 +4092,132 @@ function FamilyInfoCard() {
 }
 
 // ══════════════════════════════════════════════════════════════
+// 하단 ＋ 버튼 — 아래에서 올라오는 빠른 입력 시트 / AI·사진·묶음 입력 창
+// ══════════════════════════════════════════════════════════════
+
+// 키보드가 올라와 화면 아래가 가려질 때 시트를 키보드 위로 올리기 위한 값 계산
+// (visualViewport: 키보드를 뺀 실제로 보이는 영역. 지원하지 않으면 기본 위치)
+function calcSheetViewport(innerHeight, vv) {
+  if (!vv) return { bottom:0, maxHeight:Math.round(innerHeight * 0.88) };
+  const bottom = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+  return { bottom, maxHeight: bottom > 0 ? Math.max(260, Math.round(vv.height - 12)) : Math.round(vv.height * 0.88) };
+}
+
+function QuickAddSheet({ onClose, onOpenAi }) {
+  const { allCategories, addTransactions } = useApp();
+  const [form, setForm] = useState({ type:"expense", date:today(), memo:"", amount:"", category:"" });
+  const [lastAdded, setLastAdded] = useState(null); // { memo, amount, type, count }
+  const [vp, setVp] = useState(() => calcSheetViewport(window.innerHeight, window.visualViewport));
+  const memoRef = useRef(null);
+  const amountRef = useRef(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setVp(calcSheetViewport(window.innerHeight, vv));
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    update();
+    return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); };
+  }, []);
+
+  const canAdd = !!form.memo.trim() && !!form.amount;
+  const add = () => {
+    if (!canAdd) return;
+    const amount = Number(form.amount);
+    const memo = form.memo.trim();
+    addTransactions([{
+      id:uid(), type:form.type, amount, memo, date:form.date,
+      category: form.category || allCategories.find(c=>c.type===form.type)?.name || "기타",
+      is_group:false,
+    }]);
+    setLastAdded(prev => ({ memo, amount, type:form.type, count:(prev?.count || 0) + 1 }));
+    setForm(f => ({ ...f, memo:"", amount:"" })); // 유형/날짜/카테고리는 유지 — 연속 입력 편의
+    if (memoRef.current) memoRef.current.focus();
+  };
+
+  const accent = form.type === "income" ? C.income : C.expense;
+  return (
+    <div style={{ position:"fixed", inset:0, zIndex:350 }} onClick={onClose}>
+      <style>{`@keyframes sheetUp { from { transform:translate(-50%, 28px); opacity:0; } to { transform:translate(-50%, 0); opacity:1; } }`}</style>
+      <div style={{ position:"absolute", inset:0, background:"rgba(0,0,0,0.4)" }} />
+      <div onClick={e=>e.stopPropagation()}
+        style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, bottom:vp.bottom, maxHeight:vp.maxHeight,
+          overflowY:"auto", background:C.surface, borderRadius:"20px 20px 0 0", border:`1px solid ${C.border}`, borderBottom:"none",
+          padding:"0 16px calc(16px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box", boxShadow:"0 -8px 30px rgba(0,0,0,0.15)", animation:"sheetUp 0.22s ease" }}>
+        <div style={{ display:"flex", justifyContent:"center", padding:"10px 0 4px" }}>
+          <div style={{ width:36, height:4, borderRadius:2, background:C.border }} />
+        </div>
+        <p style={{ color:C.text, fontSize:16, fontWeight:700, margin:"6px 0 14px" }}>＋ 빠른 추가</p>
+
+        <div style={{ display:"grid", gridTemplateColumns:"1fr minmax(132px,1.1fr)", gap:8, marginBottom:8 }}>
+          <div style={{ display:"flex", gap:6 }}>
+            {["expense","income"].map(t=>(
+              <button key={t} onClick={()=>setForm(f=>({ ...f, type:t, category: allCategories.find(c=>c.type===t)?.name || "" }))}
+                style={{ flex:1, minWidth:0, padding:"0 8px", height:38, borderRadius:8, border:`1px solid ${form.type===t?(t==="income"?C.income:C.expense):C.border}`, background:form.type===t?(t==="income"?C.income+"22":C.expense+"22"):"transparent", color:form.type===t?(t==="income"?C.income:C.expense):C.textMuted, fontSize:12, fontWeight:600, cursor:"pointer" }}>
+                {t==="expense" ? "💸 지출" : "💰 수입"}
+              </button>
+            ))}
+          </div>
+          <input type="date" value={form.date} onChange={e=>setForm(f=>({ ...f, date:e.target.value }))}
+            style={{ width:"100%", minWidth:0, height:38, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"0 8px", color:C.text, fontSize:13, boxSizing:"border-box", overflow:"hidden" }} />
+        </div>
+
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:8 }}>
+          <input ref={memoRef} value={form.memo} onChange={e=>setForm(f=>({ ...f, memo:e.target.value }))} placeholder="사용처"
+            onKeyDown={e=>{ if (e.key === "Enter" && amountRef.current) amountRef.current.focus(); }}
+            style={{ minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"10px", color:C.text, fontSize:14, boxSizing:"border-box", width:"100%" }} />
+          <input ref={amountRef} type="number" value={form.amount} onChange={e=>setForm(f=>({ ...f, amount:e.target.value }))} placeholder="금액"
+            onKeyDown={e=>{ if (e.key === "Enter") add(); }}
+            style={{ minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"10px", color:accent, fontSize:14, fontWeight:600, fontFamily:"'DM Mono',monospace", boxSizing:"border-box", width:"100%" }} />
+        </div>
+
+        <select value={form.category} onChange={e=>setForm(f=>({ ...f, category:e.target.value }))}
+          style={{ width:"100%", minWidth:0, background:C.surfaceHigh, border:`1px solid ${C.border}`, borderRadius:8, padding:"10px", color:C.text, fontSize:14, boxSizing:"border-box", marginBottom:10 }}>
+          <option value="">카테고리 선택</option>
+          {allCategories.filter(c=>c.type===form.type).map(c=><option key={c.id} value={c.name}>{c.icon} {c.name}</option>)}
+        </select>
+
+        {lastAdded && (
+          <p style={{ color:C.income, fontSize:12, fontWeight:600, margin:"0 0 10px", lineHeight:1.5 }}>
+            ✓ {lastAdded.memo} {fmt(lastAdded.amount)}원 추가됨 · 이번에 {lastAdded.count}건
+          </p>
+        )}
+
+        <div style={{ display:"flex", gap:8, marginBottom:10 }}>
+          <button onClick={onClose}
+            style={{ flex:1, padding:"12px", borderRadius:10, border:`1px solid ${C.border}`, background:"transparent", color:C.textMuted, fontSize:14, cursor:"pointer" }}>닫기</button>
+          <button onClick={add} disabled={!canAdd}
+            style={{ flex:2, padding:"12px", borderRadius:10, border:"none", background:canAdd?C.accent:C.border, color:"#fff", fontSize:14, fontWeight:700, cursor:canAdd?"pointer":"default" }}>추가</button>
+        </div>
+
+        <button onClick={onOpenAi}
+          style={{ width:"100%", padding:"12px", borderRadius:10, border:`1px solid ${C.accent}55`, background:C.accentSoft, color:C.accent, fontSize:13, fontWeight:700, cursor:"pointer" }}>
+          🤖 AI · 사진 · 묶음으로 입력하기 ›
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// 이전 ＋ 탭 화면(AI 문장·음성·사진 입력, 묶음 입력)을 새 창으로 띄움
+function AiInputWindow({ onClose }) {
+  return (
+    <div style={{ position:"fixed", inset:0, zIndex:400, background:"rgba(0,0,0,0.4)" }}>
+      <div style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, top:0, bottom:0, background:C.bg, overflowY:"auto" }}>
+        <div style={{ position:"sticky", top:0, zIndex:5, display:"flex", justifyContent:"space-between", alignItems:"center",
+          padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px", background:C.bg, borderBottom:`1px solid ${C.border}` }}>
+          <button onClick={onClose}
+            style={{ padding:"7px 12px", borderRadius:9, border:`1px solid ${C.border}`, background:C.surface, color:C.textSub, fontSize:13, fontWeight:600, cursor:"pointer" }}>← 닫기</button>
+          <span style={{ color:C.textMuted, fontSize:12 }}>AI · 사진 · 묶음 입력</span>
+        </div>
+        <InputScreen />
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
 // 탭 + 메인 앱
 // ══════════════════════════════════════════════════════════════
 const TABS = [
@@ -4420,6 +4493,8 @@ export default function App() {
   });
   const [allCategories, setAllCategories] = useState([]);
   const [dataReady, setDataReady] = useState(false); // 서버에서 최신 데이터 로딩이 한 번 끝났는지 (AI 분석 시작 신호)
+  const [showAddSheet, setShowAddSheet] = useState(false); // 하단 ＋ 버튼 → 빠른 입력 시트
+  const [showAiWindow, setShowAiWindow] = useState(false); // 시트의 AI·사진·묶음 버튼 → 입력 창
   const [toast, setToast] = useState(null); // {name, count}
   const [highlightIds, setHighlightIds] = useState(new Set());
   const now = new Date();
@@ -4918,9 +4993,13 @@ export default function App() {
     </div>
   );
 
+  // 탭 이동 시 열려 있는 입력 시트/창도 닫음 (AI 입력 창에서 저장하면 내역 탭으로 이동하며 닫힘)
+  const goTab = (t) => { setActiveTab(t); setShowAddSheet(false); setShowAiWindow(false); };
+  const plusOpen = showAddSheet || showAiWindow;
+
   const ctx = {
     transactions, setTransactions, recurring, setRecurring,
-    addTransactions, activeTab, setActiveTab,
+    addTransactions, activeTab, setActiveTab: goTab,
     budgets, setBudgets, token, profile, setProfile, authUser, handleSignOut,
     allCategories, setAllCategories,
     highlightIds, setHighlightIds,
@@ -4937,7 +5016,6 @@ export default function App() {
         <div key={activeTab} className="tab-fade" style={{ minHeight:"calc(100vh - 70px)", overflowY:"auto" }}>
           {activeTab==="home"         && <HomeScreen />}
           {activeTab==="transactions" && <TransactionsScreen />}
-          {activeTab==="input"        && <InputScreen />}
           {activeTab==="stats"        && <StatsScreen />}
           {activeTab==="settings"     && <SettingsScreen />}
         </div>
@@ -4972,10 +5050,10 @@ export default function App() {
           )}
           <div style={{ display:"flex", alignItems:"center", height:56 }}>
             {TABS.map(tab=>(
-              <button key={tab.id} onClick={()=>setActiveTab(tab.id)}
+              <button key={tab.id} onClick={()=>{ if (tab.id==="input") setShowAddSheet(true); else setActiveTab(tab.id); }}
                 style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:2, border:"none", background:"transparent", cursor:"pointer", padding:"6px 0" }}>
                 {tab.id==="input"
-                  ? <div style={{ width:46, height:46, borderRadius:15, background:activeTab==="input"?C.accent:C.accentSoft, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, fontWeight:300, color:activeTab==="input"?"#fff":C.accent, boxShadow:activeTab==="input"?`0 4px 14px ${C.accent}66`:"none", transform:activeTab==="input"?"scale(1.05)":"scale(1)", transition:"all 0.2s" }}>＋</div>
+                  ? <div style={{ width:46, height:46, borderRadius:15, background:plusOpen?C.accent:C.accentSoft, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, fontWeight:300, color:plusOpen?"#fff":C.accent, boxShadow:plusOpen?`0 4px 14px ${C.accent}66`:"none", transform:plusOpen?"scale(1.05)":"scale(1)", transition:"all 0.2s" }}>＋</div>
                   : <>
                       <span style={{ fontSize:activeTab===tab.id?22:19, filter:activeTab===tab.id?"none":"grayscale(1) opacity(0.45)", transition:"all 0.2s", lineHeight:1 }}>{tab.icon}</span>
                       <span style={{ fontSize:9, color:activeTab===tab.id?C.accent:C.textMuted, fontWeight:activeTab===tab.id?700:400, transition:"color 0.2s" }}>{tab.label}</span>
@@ -4985,6 +5063,12 @@ export default function App() {
             ))}
           </div>
         </div>
+
+        {/* 하단 ＋ 버튼 → 빠른 입력 시트 / AI·사진·묶음 입력 창 */}
+        {showAddSheet && (
+          <QuickAddSheet onClose={()=>setShowAddSheet(false)} onOpenAi={()=>{ setShowAddSheet(false); setShowAiWindow(true); }} />
+        )}
+        {showAiWindow && <AiInputWindow onClose={()=>setShowAiWindow(false)} />}
       </div>
     </AppContext.Provider>
   );
